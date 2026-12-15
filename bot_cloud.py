@@ -2,7 +2,6 @@ import os
 import json
 import time
 import html
-import urllib.parse
 from datetime import datetime, timezone
 from typing import List, Optional, Literal
 
@@ -18,8 +17,6 @@ from google.genai import types
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
 TELEGRAM_BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
-WHATSAPP_PHONE = os.environ.get("WHATSAPP_PHONE", "").strip()
-WHATSAPP_APIKEY = os.environ.get("WHATSAPP_APIKEY", "").strip()
 
 INITIAL_CAPITAL_INR = 2000.0
 LEVERAGE = 50
@@ -66,7 +63,7 @@ class ScalpAnalysis(BaseModel):
 
 
 # ==========================================
-# 3. DUAL ALERTS (TELEGRAM + WHATSAPP)
+# 3. TELEGRAM ALERT ENGINE
 # ==========================================
 def send_telegram(message: str) -> None:
     url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
@@ -82,27 +79,6 @@ def send_telegram(message: str) -> None:
             print(f"[Telegram Error] {res.text}")
     except Exception as e:
         print(f"[Telegram Exception] {e}")
-
-
-def send_whatsapp(message: str) -> None:
-    if not WHATSAPP_PHONE or not WHATSAPP_APIKEY:
-        return
-    encoded_text = urllib.parse.quote(message)
-    url = (
-        f"https://api.callmebot.com/whatsapp.php"
-        f"?phone={urllib.parse.quote(WHATSAPP_PHONE)}"
-        f"&text={encoded_text}"
-        f"&apikey={urllib.parse.quote(WHATSAPP_APIKEY)}"
-    )
-    try:
-        requests.get(url, timeout=15)
-    except Exception as e:
-        print(f"[WhatsApp Exception] {e}")
-
-
-def notify_all(tg_html: str, wa_text: str) -> None:
-    send_telegram(tg_html)
-    send_whatsapp(wa_text)
 
 
 # ==========================================
@@ -285,11 +261,10 @@ def update_open_demo_trades(symbol: str, snap: dict) -> None:
             elif high_p >= tp1 and not trade.get("tp1_hit", False):
                 trade["tp1_hit"] = True
                 updated = True
-                notify_all(
+                send_telegram(
                     f"✅ <b>DEMO TP1 HIT: {symbol} LONG (50x)</b>\n"
                     f"Entry: <code>{trade['entry_price']}</code> | TP1: <code>{tp1}</code>\n"
-                    f"SL ko Entry par trail karein!",
-                    f"✅ *DEMO TP1 HIT: {symbol} LONG (50x)*\nEntry: {trade['entry_price']} | TP1: {tp1}\nSL ko Entry par trail karein!",
+                    f"SL ko Entry par trail karein!"
                 )
         elif direction == "SHORT":
             if high_p >= sl:
@@ -299,11 +274,10 @@ def update_open_demo_trades(symbol: str, snap: dict) -> None:
             elif low_p <= tp1 and not trade.get("tp1_hit", False):
                 trade["tp1_hit"] = True
                 updated = True
-                notify_all(
+                send_telegram(
                     f"✅ <b>DEMO TP1 HIT: {symbol} SHORT (50x)</b>\n"
                     f"Entry: <code>{trade['entry_price']}</code> | TP1: <code>{tp1}</code>\n"
-                    f"SL ko Entry par trail karein!",
-                    f"✅ *DEMO TP1 HIT: {symbol} SHORT (50x)*\nEntry: {trade['entry_price']} | TP1: {tp1}\nSL ko Entry par trail karein!",
+                    f"SL ko Entry par trail karein!"
                 )
 
         if new_status and close_price is not None:
@@ -327,14 +301,11 @@ def update_open_demo_trades(symbol: str, snap: dict) -> None:
 
             emoji = "🎯" if "WIN" in new_status else "❌"
             pnl_str = f"+₹{net_pnl_inr}" if net_pnl_inr >= 0 else f"-₹{abs(net_pnl_inr)}"
-            notify_all(
+            send_telegram(
                 f"{emoji} <b>50x COMPOUNDING CLOSED ({symbol}): {new_status}</b>\n"
                 f"<b>Net P&L:</b> {pnl_str} (Fee+GST: ₹{fee_inr})\n"
                 f"<b>New Wallet Balance:</b> ₹{wallet['current_balance_inr']} (Start: ₹{INITIAL_CAPITAL_INR})\n"
-                f"<b>Context:</b> {html.escape(str(trade['entry_context']))}",
-                f"{emoji} *50x COMPOUNDING CLOSED ({symbol}): {new_status}*\n"
-                f"*Net P&L:* {pnl_str} (Fee+GST: ₹{fee_inr})\n"
-                f"*New Wallet Balance:* ₹{wallet['current_balance_inr']} (Start: ₹{INITIAL_CAPITAL_INR})",
+                f"<b>Context:</b> {html.escape(str(trade['entry_context']))}"
             )
 
     if updated:
@@ -505,4 +476,28 @@ def run_once() -> None:
                 entry = float(td.Entry_Price)
                 sl = float(td.Stop_Loss)
 
-  
+                # Enforce strict 50x liquidation guard (max 0.75% SL distance)
+                sl_dist_pct = abs(entry - sl) / entry
+                if sl_dist_pct > 0.0075:
+                    sl = round(entry * (0.993 if td.Direction == "LONG" else 1.007), 2)
+
+                wallet_bal = state["wallet"]["current_balance_inr"]
+                margin_inr = round(wallet_bal * MARGIN_ALLOCATION_PCT, 2)
+                notional_inr = round(margin_inr * LEVERAGE, 2)
+                notional_usd = round(notional_inr / INR_PER_USD, 2)
+
+                est_sl_pnl, est_fee = calculate_trade_pnl_inr(
+                    {"coin": symbol, "direction": td.Direction, "entry_price": entry, "notional_inr": notional_inr},
+                    sl,
+                )
+                est_tp1_pnl, _ = calculate_trade_pnl_inr(
+                    {"coin": symbol, "direction": td.Direction, "entry_price": entry, "notional_inr": notional_inr},
+                    float(td.Target_1),
+                )
+                est_tp2_pnl, _ = calculate_trade_pnl_inr(
+                    {"coin": symbol, "direction": td.Direction, "entry_price": entry, "notional_inr": notional_inr},
+                    float(td.Target_2),
+                )
+
+                state["trades"].append({
+    
