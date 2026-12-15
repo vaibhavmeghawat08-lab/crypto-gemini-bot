@@ -498,7 +498,6 @@ def run_once() -> None:
                     {"coin": symbol, "direction": td.Direction, "entry_price": entry, "notional_inr": notional_inr},
                     float(td.Target_2),
                 )
-
                                 state["trades"].append({
                     "id": len(state["trades"]) + 1,
                     "opened_at": snap["timestamp_utc"],
