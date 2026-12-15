@@ -3,162 +3,204 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>VSM21 • AI Scalp Terminal</title>
+<title>VSM21 • Autonomous 100x Demo Engine</title>
 <style>
-  :root { --bg:#0b0f19; --card:#111827; --border:#1f2937; --text:#f3f4f6; --muted:#9ca3af; --green:#10b981; --red:#ef4444; --gold:#f59e0b; }
+  :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f3f4f6; --muted:#9ca3af; --green:#10b981; --red:#ef4444; --gold:#f59e0b; --blue:#3b82f6; }
   * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
-  body { margin:0; background:var(--bg); color:var(--text); padding:14px; max-width:680px; margin:auto; }
-  .hdr { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:var(--card); border:1px solid var(--border); border-radius:12px; margin-bottom:12px; }
-  .hdr h1 { font-size:17px; margin:0; color:var(--gold); }
-  .badge { font-size:11px; background:#064e3b; color:#6ee7b7; padding:4px 8px; border-radius:99px; font-weight:600; }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
-  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; }
+  body { margin:0; background:var(--bg); color:var(--text); padding:12px; max-width:760px; margin:auto; }
+  .hdr { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:var(--card); border:1px solid var(--border); border-radius:12px; margin-bottom:10px; }
+  .hdr h1 { font-size:16px; margin:0; color:var(--gold); }
+  .pill { font-size:11px; padding:3px 8px; border-radius:99px; background:#1e293b; color:#93c5fd; font-weight:600; display:inline-block; margin-top:4px; }
+  .btn { background:var(--gold); color:#000; border:none; padding:7px 11px; border-radius:8px; font-weight:700; font-size:12px; cursor:pointer; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+  @media(max-width:560px){ .grid3 { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px; }
   .lbl { font-size:11px; color:var(--muted); text-transform:uppercase; }
-  .val { font-size:19px; font-weight:700; margin-top:4px; }
-  .sub { font-size:12px; margin-top:3px; color:var(--muted); }
+  .val { font-size:18px; font-weight:700; margin-top:3px; }
+  .sub { font-size:12px; color:var(--muted); margin-top:2px; }
   .up { color:var(--green); } .dn { color:var(--red); }
-  h2 { font-size:14px; margin:0 0 10px; color:#e5e7eb; }
-  .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  h2 { font-size:14px; margin:0 0 10px; color:#e5e7eb; display:flex; justify-content:space-between; align-items:center; }
   label { font-size:11px; color:var(--muted); display:block; margin-bottom:3px; }
-  input, select { width:100%; padding:8px; border-radius:8px; border:1px solid var(--border); background:#0b0f19; color:var(--text); font-size:14px; }
-  .res { background:#0b0f19; border:1px solid var(--border); border-radius:10px; padding:10px; margin-top:8px; font-size:13px; line-height:1.6; }
-  .trade { border-top:1px solid var(--border); padding:8px 0; font-size:12px; display:flex; justify-content:space-between; }
-  .btn { background:var(--gold); color:#000; border:none; padding:6px 10px; border-radius:8px; font-weight:700; font-size:12px; cursor:pointer; }
+  input, select { width:100%; padding:8px; border-radius:8px; border:1px solid var(--border); background:#090d16; color:var(--text); font-size:13px; }
+  .box { background:#090d16; border:1px solid var(--border); border-radius:10px; padding:10px; font-size:13px; line-height:1.65; margin-top:8px; }
+  .tabs { display:flex; gap:6px; margin-bottom:8px; }
+  .tab { background:#1f2937; color:var(--text); border:none; padding:6px 12px; border-radius:8px; font-size:12px; cursor:pointer; font-weight:600; }
+  .tab.act { background:var(--blue); }
+  .trade { border-top:1px solid var(--border); padding:8px 0; font-size:12px; display:flex; justify-content:space-between; gap:8px; }
 </style>
 </head>
 <body>
   <div class="hdr">
     <div>
-      <h1>VSM21 • AI Scalp Terminal</h1>
-      <div class="sub">Delta India • BTCUSD & XAUTUSD (50x)</div>
+      <h1>VSM21 • Autonomous Demo Engine</h1>
+      <div class="pill" id="verBadge">DEMO ONLY • 100x SIM • v1.0</div>
     </div>
-    <button class="btn" onclick="loadAll()">↻ Refresh</button>
+    <button class="btn" onclick="refreshAll()">↻ Sync</button>
   </div>
 
-  <div class="grid">
-    <div class="card">
-      <div class="lbl">BTCUSD Live</div>
-      <div class="val" id="btcPx">Loading...</div>
-      <div class="sub" id="btcChg">Delta India Perp</div>
+  <div class="grid3">
+    <div class="card" style="margin:0">
+      <div class="lbl">Total Virtual Equity</div>
+      <div class="val up" id="totEq">₹2,000.00</div>
+      <div class="sub" id="dayGuard">Daily Loss Cap: 2% (₹40)</div>
     </div>
-    <div class="card">
-      <div class="lbl">XAUTUSD (Gold)</div>
-      <div class="val" id="xautPx">Loading...</div>
-      <div class="sub" id="xautChg">Tether Gold Perp</div>
+    <div class="card" style="margin:0">
+      <div class="lbl">BTCUSD Sub-Account</div>
+      <div class="val" id="btcBal">₹1,000.00</div>
+      <div class="sub" id="btcMeta">Live: $-- | P&amp;L: ₹0</div>
     </div>
-    <div class="card">
-      <div class="lbl">50x Compounding Wallet</div>
-      <div class="val up" id="walBal">₹2,000.00</div>
-      <div class="sub" id="walPnl">Net P&L: ₹0.00</div>
+    <div class="card" style="margin:0">
+      <div class="lbl">XAUTUSD (Gold) Account</div>
+      <div class="val" id="goldBal">₹1,000.00</div>
+      <div class="sub" id="goldMeta">Live: $-- | P&amp;L: ₹0</div>
     </div>
-    <div class="card">
-      <div class="lbl">Cloud Bot Stats</div>
-      <div class="val" id="winRate">0.0% WR</div>
-      <div class="sub" id="tradeCnt">0 Trades Logged</div>
-    </div>
-  </div>
-
-  <div class="card" style="margin-bottom:12px;">
-    <h2>⚡ 50x Fee + 18% GST Position Calculator</h2>
-    <div class="row">
-      <div><label>Contract</label><select id="coin" onchange="syncEntry();calc()"><option value="BTCUSD">BTCUSD (0.118% Fee+GST)</option><option value="XAUTUSD">XAUTUSD (0.0236% Fee+GST)</option></select></div>
-      <div><label>Direction</label><select id="side" onchange="calc()"><option value="LONG">LONG</option><option value="SHORT">SHORT</option></select></div>
-    </div>
-    <div class="row">
-      <div><label>Wallet Capital (₹)</label><input type="number" id="cap" value="2000" oninput="calc()" /></div>
-      <div><label>Margin Use % (Default 35%)</label><input type="number" id="mpct" value="35" oninput="calc()" /></div>
-    </div>
-    <div class="row">
-      <div><label>Entry Price ($)</label><input type="number" id="ent" value="95000" step="0.1" oninput="calc()" /></div>
-      <div><label>Stop-Loss % (Max 0.75%)</label><input type="number" id="slpct" value="0.50" step="0.05" oninput="calc()" /></div>
-    </div>
-    <div class="res" id="calcOut">Calculating...</div>
   </div>
 
   <div class="card">
-    <h2>📜 Recent Cloud Bot Trades (demo_trades.json)</h2>
-    <div id="tradeList" class="sub">Scanning cloud log...</div>
+    <h2>
+      <span>📈 Live Chart &amp; Market Bias</span>
+      <div class="tabs" style="margin:0">
+        <button class="tab act" id="tBTC" onclick="setChart('BTCUSD')">BTCUSD</button>
+        <button class="tab" id="tXAUT" onclick="setChart('XAUTUSD')">XAUTUSD</button>
+      </div>
+    </h2>
+    <div id="tvBox" style="height:260px;border-radius:10px;overflow:hidden;border:1px solid var(--border)"></div>
+  </div>
+
+  <div class="card">
+    <h2>🧮 Risk-Based 100x Position Size Calculator</h2>
+    <div class="grid2">
+      <div><label>Market</label><select id="cCoin" onchange="syncPrice();calc()"><option value="BTCUSD">BTCUSD (Fee+GST: 0.118%)</option><option value="XAUTUSD">XAUTUSD (Fee+GST: 0.0236%)</option></select></div>
+      <div><label>Signal Direction</label><select id="cSide" onchange="calc()"><option value="LONG">LONG</option><option value="SHORT">SHORT</option></select></div>
+    </div>
+    <div class="grid3">
+      <div><label>Virtual Equity (₹)</label><input type="number" id="cEq" value="2000" oninput="calc()" /></div>
+      <div><label>Risk / Trade % (0.5–1%)</label><input type="number" id="cRiskPct" value="0.75" step="0.05" min="0.1" max="2" oninput="calc()" /></div>
+      <div><label>Sim. Leverage</label><input type="number" id="cLev" value="100" oninput="calc()" /></div>
+    </div>
+    <div class="grid3">
+      <div><label>Entry Price ($)</label><input type="number" id="cEnt" value="95000" step="0.1" oninput="calc()" /></div>
+      <div><label>Stop-Loss % (0.3–0.8%)</label><input type="number" id="cSlPct" value="0.50" step="0.05" oninput="calc()" /></div>
+      <div><label>Target 2 R:R</label><input type="number" id="cRr" value="2.8" step="0.2" oninput="calc()" /></div>
+    </div>
+    <div class="box" id="calcRes">Calculating risk-adjusted position...</div>
+  </div>
+
+  <div class="card">
+    <h2>🧠 Self-Improvement &amp; Strategy Performance</h2>
+    <div class="box" id="auditBox" style="margin-top:0">Loading 10-trade audit &amp; daily metrics...</div>
+  </div>
+
+  <div class="card">
+    <h2>📜 Autonomous Paper Trade Log</h2>
+    <div id="logBox" class="sub">Syncing demo_trades.json...</div>
   </div>
 
 <script>
-const prices = { BTCUSD: 0, XAUTUSD: 0 };
+const livePx = { BTCUSD: 0, XAUTUSD: 0 };
 
-async function fetchTicker(sym) {
-  const urls = [
-    `https://api.india.delta.exchange/v2/tickers/${sym}`,
-    `https://api.delta.exchange/v2/tickers/${sym}`
-  ];
-  for (const u of urls) {
-    try {
-      const r = await fetch(u);
-      const j = await r.json();
-      if (j && j.result) {
-        const px = parseFloat(j.result.mark_price || j.result.close || j.result.spot_price);
-        const op = parseFloat(j.result.open || px);
-        const chg = op ? (((px - op) / op) * 100).toFixed(2) : "0.00";
-        return { px, chg };
-      }
-    } catch (e) {}
-  }
-  return null;
+function setChart(sym) {
+  document.getElementById("tBTC").className = "tab" + (sym === "BTCUSD" ? " act" : "");
+  document.getElementById("tXAUT").className = "tab" + (sym === "XAUTUSD" ? " act" : "");
+  const tvSym = sym === "BTCUSD" ? "BINANCE:BTCUSDT" : "OANDA:XAUUSD";
+  document.getElementById("tvBox").innerHTML = `<iframe src="https://s.tradingview.com/widgetembed/?symbol=${tvSym}&interval=5&theme=dark&style=1&timezone=Asia%2FKolkata&studies=MASimple%40tv-basicstudies%1FRSI%40tv-basicstudies" style="width:100%;height:100%;border:0"></iframe>`;
 }
 
-async function loadMarket() {
-  const btc = await fetchTicker("BTCUSD");
-  if (btc) {
-    prices.BTCUSD = btc.px;
-    document.getElementById("btcPx").textContent = "$" + btc.px.toLocaleString();
-    const el = document.getElementById("btcChg");
-    el.textContent = (btc.chg >= 0 ? "+" : "") + btc.chg + "% (24h)";
-    el.className = "sub " + (btc.chg >= 0 ? "up" : "dn");
+async function getTicker(sym) {
+  for (const base of ["https://api.india.delta.exchange/v2/tickers/", "https://api.delta.exchange/v2/tickers/"]) {
+    try {
+      const r = await fetch(base + sym);
+      const j = await r.json();
+      if (j && j.result) return parseFloat(j.result.mark_price || j.result.close || j.result.spot_price);
+    } catch (e) {}
   }
-  const xaut = await fetchTicker("XAUTUSD");
-  if (xaut) {
-    prices.XAUTUSD = xaut.px;
-    document.getElementById("xautPx").textContent = "$" + xaut.px.toLocaleString();
-    const el = document.getElementById("xautChg");
-    el.textContent = (xaut.chg >= 0 ? "+" : "") + xaut.chg + "% (24h)";
-    el.className = "sub " + (xaut.chg >= 0 ? "up" : "dn");
-  }
-  syncEntry();
+  return 0;
+}
+
+async function loadPrices() {
+  const b = await getTicker("BTCUSD");
+  const g = await getTicker("XAUTUSD");
+  if (b > 0) livePx.BTCUSD = b;
+  if (g > 0) livePx.XAUTUSD = g;
+  syncPrice();
   calc();
 }
 
-function syncEntry() {
-  const c = document.getElementById("coin").value;
-  if (prices[c] > 0) document.getElementById("ent").value = prices[c];
+function syncPrice() {
+  const c = document.getElementById("cCoin").value;
+  if (livePx[c] > 0) document.getElementById("cEnt").value = livePx[c];
 }
 
-async function loadCloudLog() {
+function calc() {
+  const coin = document.getElementById("cCoin").value;
+  const side = document.getElementById("cSide").value;
+  const eq = parseFloat(document.getElementById("cEq").value) || 2000;
+  const rPct = parseFloat(document.getElementById("cRiskPct").value) || 0.75;
+  const lev = parseFloat(document.getElementById("cLev").value) || 100;
+  const ent = parseFloat(document.getElementById("cEnt").value) || 1;
+  const slPct = parseFloat(document.getElementById("cSlPct").value) || 0.50;
+  const rr = parseFloat(document.getElementById("cRr").value) || 2.8;
+
+  const feeRate = coin === "BTCUSD" ? 0.00118 : 0.000236;
+  const slipRate = 0.0003;
+  const riskInr = eq * (rPct / 100);
+  const notionalInr = riskInr / ((slPct / 100) + feeRate + slipRate);
+  const notionalUsd = notionalInr / 86;
+  const marginInr = notionalInr / lev;
+  const totalFees = notionalInr * (feeRate + slipRate);
+
+  const slPrice = side === "LONG" ? ent * (1 - slPct / 100) : ent * (1 + slPct / 100);
+  const tp1Price = side === "LONG" ? ent * (1 + (slPct * 1.8) / 100) : ent * (1 - (slPct * 1.8) / 100);
+  const tp2Price = side === "LONG" ? ent * (1 + (slPct * rr) / 100) : ent * (1 - (slPct * rr) / 100);
+  const tp2Net = (notionalInr * ((slPct * rr) / 100)) - totalFees;
+
+  document.getElementById("calcRes").innerHTML =
+    `<b>Position Size:</b> ₹${notionalInr.toFixed(2)} ($${notionalUsd.toFixed(2)})  |  <b>Margin (${lev}x):</b> <span class="up">₹${marginInr.toFixed(2)}</span><br>` +
+    `<b>Max Risk (${rPct}%):</b> <span class="dn">₹${riskInr.toFixed(2)}</span>  |  <b>Est. Fees+GST+Slip:</b> ₹${totalFees.toFixed(2)}<br>` +
+    `<b>SL:</b> $${slPrice.toFixed(2)}  |  <b>TP1 (1.8R):</b> $${tp1Price.toFixed(2)}  |  <b>TP2 (${rr}R):</b> $${tp2Price.toFixed(2)} (<span class="up">+₹${tp2Net.toFixed(2)}</span>)`;
+}
+
+async function loadState() {
   try {
     const r = await fetch(`https://raw.githubusercontent.com/vaibhavmeghawat08-lab/crypto-gemini-bot/main/demo_trades.json?t=${Date.now()}`);
     if (!r.ok) return;
     const db = await r.json();
-    const w = db.wallet || {};
+    const acc = db.accounts || { BTCUSD: { bal: 1000, pnl: 0, max_dd_pct: 0 }, XAUTUSD: { bal: 1000, pnl: 0, max_dd_pct: 0 } };
+    const tot = (acc.BTCUSD.bal + acc.XAUTUSD.bal);
+    document.getElementById("totEq").textContent = "₹" + tot.toFixed(2);
+    document.getElementById("cEq").value = tot.toFixed(2);
+    document.getElementById("verBadge").textContent = `DEMO ONLY • 100x SIM • ${db.active_version || "v1.0"}`;
+
+    const d = db.daily || {};
+    document.getElementById("dayGuard").textContent = `Consec Losses: ${d.consec_losses || 0}/2 | Max Loss: 2%`;
+    document.getElementById("btcBal").textContent = "₹" + acc.BTCUSD.bal.toFixed(2);
+    document.getElementById("btcMeta").textContent = `Live: $${livePx.BTCUSD || "--"} | Net: ₹${acc.BTCUSD.pnl}`;
+    document.getElementById("goldBal").textContent = "₹" + acc.XAUTUSD.bal.toFixed(2);
+    document.getElementById("goldMeta").textContent = `Live: $${livePx.XAUTUSD || "--"} | Net: ₹${acc.XAUTUSD.pnl}`;
+
     const trades = db.trades || [];
-    if (w.bal) {
-      document.getElementById("walBal").textContent = "₹" + Number(w.bal).toFixed(2);
-      document.getElementById("cap").value = Number(w.bal).toFixed(2);
-    }
-    const pnl = Number(w.pnl || 0);
-    const pnlEl = document.getElementById("walPnl");
-    pnlEl.textContent = `Net P&L: ${pnl >= 0 ? "+" : ""}₹${pnl.toFixed(2)}`;
-    pnlEl.className = "sub " + (pnl >= 0 ? "up" : "dn");
-
     const closed = trades.filter(t => t.status !== "OPEN");
-    const wins = closed.filter(t => String(t.status).includes("WIN")).length;
-    const wr = closed.length ? ((wins / closed.length) * 100).toFixed(1) : "0.0";
-    document.getElementById("winRate").textContent = `${wr}% WR`;
-    document.getElementById("tradeCnt").textContent = `${trades.length} Total (${closed.length} Closed)`;
+    const wins = closed.filter(t => (t.net_pnl || 0) > 0);
+    const gp = wins.reduce((a, b) => a + (b.net_pnl || 0), 0);
+    const gl = Math.abs(closed.filter(t => (t.net_pnl || 0) <= 0).reduce((a, b) => a + (b.net_pnl || 0), 0));
+    const pf = (gp / Math.max(gl, 1)).toFixed(2);
+    const wr = closed.length ? ((wins.length / closed.length) * 100).toFixed(1) : "0.0";
+    const maxDd = Math.max(acc.BTCUSD.max_dd_pct || 0, acc.XAUTUSD.max_dd_pct || 0);
 
-    const box = document.getElementById("tradeList");
+    document.getElementById("auditBox").innerHTML =
+      `<b>Closed Trades:</b> ${closed.length} (Next Self-Audit at ${Math.ceil((closed.length + 1) / 10) * 10} trades)<br>` +
+      `<b>Win Rate:</b> ${wr}%  |  <b>Profit Factor:</b> ${pf}  |  <b>Max Drawdown:</b> ${maxDd}%<br>` +
+      `<b>Active Rules:</b> Min Conf ${db.params?.min_conf || 80}% | Min Vol ${db.params?.min_vol || 1.2}x | Risk ${(db.params?.risk_pct || 0.0075)*100}%`;
+
+    const logBox = document.getElementById("logBox");
     if (!trades.length) {
-      box.innerHTML = "Abhi tak koi A+ signal trigger nahi hua (Bot har 5 min scan kar raha hai).";
+      logBox.innerHTML = "Abhi koi paper trade open nahi hai (AI har 5 min BTCUSD aur XAUTUSD scan kar raha hai).";
     } else {
-      box.innerHTML = trades.slice(-6).reverse().map(t => `
+      logBox.innerHTML = trades.slice(-8).reverse().map(t => `
         <div class="trade">
-          <div><b>${t.coin} ${t.direction}</b> <span style="color:var(--muted)">(${t.status})</span><br>Entry: ${t.entry_price} | SL: ${t.stop_loss} | TP2: ${t.target_2}</div>
-          <div style="text-align:right"><b>₹${t.margin_inr}</b><br><span class="${(t.net_pnl||0)>=0?'up':'dn'}">${t.net_pnl!=null ? '₹'+t.net_pnl : 'ACTIVE'}</span></div>
+          <div><b>${t.market} ${t.signal}</b> <span style="color:var(--muted)">[${t.strategy || "AI"}] (${t.status})</span><br>Entry: ${t.entry} | SL: ${t.stop_loss} | TP2: ${t.target_2} | Risk: ₹${t.max_risk_inr}</div>
+          <div style="text-align:right"><b>Margin: ₹${t.margin_inr}</b><br><span class="${(t.net_pnl||0)>=0?'up':'dn'}">${t.net_pnl!=null ? '₹'+t.net_pnl : 'OPEN'}</span></div>
         </div>
       `).join("");
     }
@@ -166,35 +208,10 @@ async function loadCloudLog() {
   } catch (e) {}
 }
 
-function calc() {
-  const coin = document.getElementById("coin").value;
-  const side = document.getElementById("side").value;
-  const cap = parseFloat(document.getElementById("cap").value) || 2000;
-  const mpct = parseFloat(document.getElementById("mpct").value) || 35;
-  const ent = parseFloat(document.getElementById("ent").value) || 1;
-  const slpct = parseFloat(document.getElementById("slpct").value) || 0.5;
-  const feeRate = coin === "BTCUSD" ? 0.00118 : 0.000236;
-
-  const margin = cap * (mpct / 100);
-  const notionalInr = margin * 50;
-  const notionalUsd = notionalInr / 86;
-  const feeInr = notionalInr * feeRate;
-  const slPrice = side === "LONG" ? ent * (1 - slpct / 100) : ent * (1 + slpct / 100);
-  const tp2Price = side === "LONG" ? ent * (1 + (slpct * 2.8) / 100) : ent * (1 - (slpct * 2.8) / 100);
-  const liqPrice = side === "LONG" ? ent * (1 - 0.0176) : ent * (1 + 0.0176);
-  const netLoss = -(notionalInr * (slpct / 100) + feeInr);
-  const netWin = notionalInr * ((slpct * 2.8) / 100) - feeInr;
-
-  document.getElementById("calcOut").innerHTML =
-    `<b>Margin (35%):</b> ₹${margin.toFixed(0)} &nbsp;|&nbsp; <b>50x Size:</b> ₹${notionalInr.toFixed(0)} ($${notionalUsd.toFixed(1)})<br>` +
-    `<b>Est. Liquidation (50x):</b> $${liqPrice.toFixed(2)} &nbsp;|&nbsp; <b>Fee+GST:</b> ₹${feeInr.toFixed(2)}<br>` +
-    `<span class="dn"><b>SL ($${slPrice.toFixed(2)}):</b> ₹${netLoss.toFixed(2)}</span> &nbsp;|&nbsp; ` +
-    `<span class="up"><b>TP2 2.8R ($${tp2Price.toFixed(2)}):</b> +₹${netWin.toFixed(2)}</span>`;
-}
-
-function loadAll() { loadMarket(); loadCloudLog(); }
-loadAll();
-setInterval(loadAll, 30000);
+function refreshAll() { loadPrices(); loadState(); }
+setChart("BTCUSD");
+refreshAll();
+setInterval(refreshAll, 30000);
 </script>
 </body>
 </html>
