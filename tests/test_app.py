@@ -3,6 +3,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from http.server import ThreadingHTTPServer
 from unittest.mock import patch
 
 TEST_DATA = tempfile.TemporaryDirectory()
@@ -168,6 +169,51 @@ class TelegramTests(unittest.TestCase):
         post.assert_called_once()
         self.assertEqual(post.call_args.kwargs["json"]["chat_id"], "test-chat")
         self.assertIn("test-token", post.call_args.args[0])
+
+
+class PublicDashboardAccessTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.original_store = app.STORE
+        cls.original_engine = app.ENGINE
+        cls.store = app.Store(Path(TEST_DATA.name) / "http-access.sqlite3")
+        app.STORE = cls.store
+        app.ENGINE = app.Engine(cls.store)
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), app.RequestHandler)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.base_url = f"http://127.0.0.1:{cls.server.server_port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=2)
+        app.STORE = cls.original_store
+        app.ENGINE = cls.original_engine
+
+    def test_public_dashboard_is_read_only_without_admin_password(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("ADMIN_PASSWORD", None)
+            dashboard = app.requests.get(f"{self.base_url}/api/dashboard")
+            private = app.requests.get(f"{self.base_url}/api/settings")
+            login = app.requests.post(f"{self.base_url}/api/auth/login", json={"password": "anything"})
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertNotIn("status", dashboard.json())
+        self.assertEqual(private.status_code, 401)
+        self.assertEqual(login.status_code, 401)
+
+    def test_admin_controls_require_configured_password(self):
+        with patch.dict(os.environ, {"ADMIN_PASSWORD": "test-admin-pass"}):
+            client = app.requests.Session()
+            login = client.post(
+                f"{self.base_url}/api/auth/login",
+                json={"password": "test-admin-pass"},
+                headers={"X-Forwarded-Proto": "http"},
+            )
+            settings = client.get(f"{self.base_url}/api/settings")
+        self.assertEqual(login.status_code, 200)
+        self.assertEqual(settings.status_code, 200)
 
 
 if __name__ == "__main__":

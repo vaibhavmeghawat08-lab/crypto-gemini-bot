@@ -1197,7 +1197,7 @@ class RequestHandler(BaseHTTPRequestHandler):
     def _require_admin(self) -> bool:
         if self._session():
             return True
-        self._json(HTTPStatus.UNAUTHORIZED, {"error": "Authentication required"})
+        self._json(HTTPStatus.UNAUTHORIZED, {"error": "Admin authentication required"})
         return False
 
     def do_GET(self) -> None:
@@ -1216,15 +1216,32 @@ class RequestHandler(BaseHTTPRequestHandler):
             if token:
                 with SESSIONS_LOCK:
                     SESSIONS.pop(token, None)
-            self._json(200, {"ok": True}, { "Set-Cookie": f"{SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0" })
+            self._json(200, {"ok": True}, {"Set-Cookie": f"{SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0"})
             return
-        if not self._require_admin():
+        public_paths = {"/api/dashboard", "/api/markets", "/api/candles", "/api/signals", "/api/trades", "/api/status"}
+        is_admin = bool(self._session())
+        if not is_admin and path not in public_paths:
+            self._json(HTTPStatus.UNAUTHORIZED, {"error": "Admin authentication required"})
             return
         try:
             if path == "/api/status":
-                self._json(200, self._status())
+                status = self._status()
+                if not is_admin:
+                    status = {
+                        "ok": status["ok"],
+                        "paper_only": True,
+                        "real_orders_enabled": False,
+                        "database": status["database"],
+                        "engine_running": status["desired_running"],
+                        "paused": status["paused"],
+                        "delta_verified_symbols": status["delta_verified_symbols"],
+                    }
+                self._json(200, status)
             elif path == "/api/dashboard":
-                self._json(200, self._dashboard())
+                dashboard = self._dashboard()
+                if not is_admin:
+                    dashboard.pop("status", None)
+                self._json(200, dashboard)
             elif path == "/api/settings":
                 self._json(200, STORE.settings())
             elif path == "/api/markets":
@@ -1232,9 +1249,11 @@ class RequestHandler(BaseHTTPRequestHandler):
             elif path == "/api/candles":
                 self._json(200, self._candles())
             elif path == "/api/signals":
-                self._json(200, self._rows_json("signals", 100))
+                rows = self._rows_json("signals", 100)
+                self._json(200, rows if is_admin else [self._public_signal(row) for row in rows])
             elif path == "/api/trades":
-                self._json(200, self._trades())
+                rows = self._trades()
+                self._json(200, rows if is_admin else [self._public_trade(row) for row in rows])
             elif path == "/api/logs":
                 self._json(200, self._logs())
             elif path == "/api/audit":
@@ -1334,11 +1353,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             SESSIONS[token] = time.time() + SESSION_TTL
         STORE.audit("admin", "login", {})
         secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "https") == "https" else ""
-        self._json(
-            200,
-            {"ok": True},
-            {"Set-Cookie": f"{SESSION_COOKIE}={token}; Path=/; HttpOnly{secure}; SameSite=Strict; Max-Age={SESSION_TTL}"},
-        )
+        self._json(200, {"ok": True}, {"Set-Cookie": f"{SESSION_COOKIE}={token}; Path=/; HttpOnly{secure}; SameSite=Strict; Max-Age={SESSION_TTL}"})
 
     def _save_settings(self, body: dict[str, Any], actor: str) -> None:
         proposed = validate_settings(body)
@@ -1482,7 +1497,9 @@ class RequestHandler(BaseHTTPRequestHandler):
             "virtual_capital_inr": settings["virtual_capital_inr"],
             "equity_inr": round(equity, 2),
             "net_pnl_inr": pnl,
-            "open_positions": [t for t in trades if t["status"] == "OPEN"],
+            "open_positions": [
+                self._public_trade(t) for t in trades if t["status"] == "OPEN"
+            ],
             "closed_trades": len(closed),
             "profit_factor": self._profit_factor(closed),
             "win_rate_pct": round(wins / len(closed) * 100, 2) if closed else 0,
@@ -1501,6 +1518,24 @@ class RequestHandler(BaseHTTPRequestHandler):
         with STORE.connect() as db:
             rows = db.execute("SELECT symbol,value FROM markets").fetchall()
         return {row["symbol"]: json.loads(row["value"]) for row in rows}
+
+    @staticmethod
+    def _public_signal(row: dict[str, Any]) -> dict[str, Any]:
+        value = row.get("value", {})
+        safe_value = {
+            key: value[key] for key in ("confidence", "strategy", "reason", "entry", "stop", "target")
+            if key in value
+        }
+        return {key: row[key] for key in ("id", "symbol", "decision", "created_at")} | {"value": safe_value}
+
+    @staticmethod
+    def _public_trade(trade: dict[str, Any]) -> dict[str, Any]:
+        fields = (
+            "id", "symbol", "side", "entry", "stop", "target", "quantity", "notional_inr",
+            "margin_inr", "status", "exit", "pnl_inr", "fees_inr", "opened_at", "closed_at",
+            "unrealized_pnl_inr",
+        )
+        return {key: trade[key] for key in fields}
 
     def _candles(self) -> list[dict[str, Any]]:
         query = parse_qs(urlparse(self.path).query)
@@ -1564,8 +1599,6 @@ class RequestHandler(BaseHTTPRequestHandler):
 
 def main() -> None:
     logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
-    if not os.environ.get("ADMIN_PASSWORD"):
-        raise RuntimeError("ADMIN_PASSWORD must be set; refusing to start without admin authentication")
     server = ThreadingHTTPServer((HOST, PORT), RequestHandler)
     server.daemon_threads = True
     STORE.log("INFO", "application", f"Web service listening on {HOST}:{PORT}")

@@ -18,8 +18,6 @@ services:
         value: /var/data
       - key: AUTO_START_ENGINE
         value: "true"
-      - key: ADMIN_PASSWORD
-        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: TELEGRAM_BOT_TOKEN

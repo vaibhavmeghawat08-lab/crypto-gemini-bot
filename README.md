@@ -4,7 +4,7 @@ This repository now contains a single-process web service and independent backgr
 
 ## What is implemented
 
-- Authenticated admin dashboard, live-data status, markets, signals, paper ledger, performance, learning summary, settings, restricted worker controls, editor, logs and audit history.
+- Public read-only dashboard, live-data status, markets, signals, paper ledger, performance and learning summary; password-protected settings, restricted worker controls, editor, logs and audit history.
 - Delta Exchange India public market API adapter. The engine verifies active product symbols before reading ticker, candles and order book. Unsupported or unavailable data is shown as missing and never fabricated. It collects 1m/5m/15m/1h/4h candles, mark price, reported volume/open interest/funding when supplied, and order-book snapshots.
 - Candle-derived EMA20/50, RSI, VWAP, volume ratio, recent support/resistance and clearly labeled candidate structure/sweep/FVG/rejection observations. These observations are heuristics, not confirmed order blocks, chart patterns, liquidation heatmaps or sentiment feeds.
 - Optional Gemini analysis of the verified market snapshot. Invalid, stale, low-confidence or risk/reward-invalid setups cannot open paper positions. One signal per symbol/timeframe/candle is allowed.
@@ -20,7 +20,6 @@ Market/news sentiment feeds, true heatmaps, robust historical/out-of-sample back
 python -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
-export ADMIN_PASSWORD='use-a-long-unique-password'
 export GEMINI_API_KEY='your-Gemini-key'
 export TELEGRAM_BOT_TOKEN='your-Telegram-bot-token'
 export TELEGRAM_CHAT_ID='your-allowlisted-chat-id'
@@ -28,14 +27,14 @@ export DATA_DIR='./data'
 python app.py
 ```
 
-Open `http://localhost:8000`. For local HTTP, the login cookie is not marked Secure. Use HTTPS in any hosted environment. `/health` is a public liveness check; all dashboard APIs require admin login.
+Open `http://localhost:8000`. Read-only market, signal, trade and performance pages do not require a password. Admin settings, worker controls, editor, logs and audit APIs require `ADMIN_PASSWORD`. If it is unset, the public read-only site still starts and all admin endpoints remain locked. `/health` is a public liveness check. Use HTTPS in any hosted environment.
 
 If Gemini is not configured, the data workers can still collect market data but will only record `NO_TRADE`. Telegram is optional; the bot only responds to the configured chat ID. Configure a dedicated Telegram bot and private chat.
 
 ## Deploy continuously on Render
 
 1. Connect this GitHub repository to Render and create a Blueprint from `render.yaml`.
-2. Set `ADMIN_PASSWORD`, `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` as private environment variables. Do not put credentials in the repository or frontend.
+2. Set `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` as private environment variables. Optionally set a strong `ADMIN_PASSWORD` to enable private admin controls; without it, only the read-only dashboard is available. Do not put credentials in the repository or frontend.
 3. Keep the persistent disk mounted at `/var/data`. SQLite requires a single service instance. Do not scale this service horizontally.
 4. Confirm Render's health check at `/health`, then sign in and review `/api/health-check`. The service starts market workers automatically.
 5. Check Delta product state from the deployed worker before relying on a symbol. Product IDs/symbol availability can change; an unverified symbol stays disabled.
