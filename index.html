@@ -1,217 +1,137 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>VSM21 • Autonomous 100x Demo Engine</title>
-<style>
-  :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f3f4f6; --muted:#9ca3af; --green:#10b981; --red:#ef4444; --gold:#f59e0b; --blue:#3b82f6; }
-  * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
-  body { margin:0; background:var(--bg); color:var(--text); padding:12px; max-width:760px; margin:auto; }
-  .hdr { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:var(--card); border:1px solid var(--border); border-radius:12px; margin-bottom:10px; }
-  .hdr h1 { font-size:16px; margin:0; color:var(--gold); }
-  .pill { font-size:11px; padding:3px 8px; border-radius:99px; background:#1e293b; color:#93c5fd; font-weight:600; display:inline-block; margin-top:4px; }
-  .btn { background:var(--gold); color:#000; border:none; padding:7px 11px; border-radius:8px; font-weight:700; font-size:12px; cursor:pointer; }
-  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
-  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
-  @media(max-width:560px){ .grid3 { grid-template-columns:1fr; } }
-  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px; }
-  .lbl { font-size:11px; color:var(--muted); text-transform:uppercase; }
-  .val { font-size:18px; font-weight:700; margin-top:3px; }
-  .sub { font-size:12px; color:var(--muted); margin-top:2px; }
-  .up { color:var(--green); } .dn { color:var(--red); }
-  h2 { font-size:14px; margin:0 0 10px; color:#e5e7eb; display:flex; justify-content:space-between; align-items:center; }
-  label { font-size:11px; color:var(--muted); display:block; margin-bottom:3px; }
-  input, select { width:100%; padding:8px; border-radius:8px; border:1px solid var(--border); background:#090d16; color:var(--text); font-size:13px; }
-  .box { background:#090d16; border:1px solid var(--border); border-radius:10px; padding:10px; font-size:13px; line-height:1.65; margin-top:8px; }
-  .tabs { display:flex; gap:6px; margin-bottom:8px; }
-  .tab { background:#1f2937; color:var(--text); border:none; padding:6px 12px; border-radius:8px; font-size:12px; cursor:pointer; font-weight:600; }
-  .tab.act { background:var(--blue); }
-  .trade { border-top:1px solid var(--border); padding:8px 0; font-size:12px; display:flex; justify-content:space-between; gap:8px; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d16">
+  <title>VSM21 | Paper Trading Terminal</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090d16;--panel:#111827;--line:#253044;--text:#e5e7eb;--muted:#9ca3af;--gold:#f59e0b;--green:#10b981;--red:#ef4444;--blue:#3b82f6}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width:1440px;margin:auto;padding:18px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+    h1{font-size:19px;color:var(--gold);margin:0}.subtitle,.muted{color:var(--muted);font-size:12px}.badge{display:inline-block;border:1px solid #166534;color:#86efac;border-radius:20px;padding:3px 9px;font-size:11px}
+    .head-actions,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.button{border:1px solid var(--line);background:#1b2638;color:var(--text);padding:8px 11px;border-radius:8px}.button.primary{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}.button.danger{color:#fecaca;border-color:#7f1d1d}
+    nav{display:flex;gap:7px;overflow:auto;padding:14px 0}.nav{white-space:nowrap;border:1px solid var(--line);border-radius:8px;background:#111827;color:var(--muted);padding:8px 12px}.nav.active{color:white;background:#1d4ed8;border-color:#2563eb}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px;margin-bottom:12px}.card h2{font-size:15px;margin:0 0 12px}.metric{font-size:22px;font-weight:750;margin:4px 0}.green{color:var(--green)}.red{color:var(--red)}.gold{color:var(--gold)}
+    .page{display:none}.page.active{display:block}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.market-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.market-price{font-size:27px;font-weight:750}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);font-size:12px}th{color:var(--muted);font-weight:600}
+    label{display:block;color:var(--muted);font-size:12px;margin:0 0 5px}input,select,textarea{width:100%;background:#090d16;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px}textarea{min-height:84px;resize:vertical}.field{margin-bottom:12px}.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    pre,.terminal{white-space:pre-wrap;overflow-wrap:anywhere;background:#080b12;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:520px;overflow:auto;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+    .login{max-width:420px;margin:12vh auto;padding:24px}.notice{border-left:3px solid var(--gold);padding:9px 12px;background:#29200e;color:#fde68a;font-size:12px;margin:10px 0;border-radius:4px}
+    .status-dot{width:8px;height:8px;display:inline-block;background:var(--muted);border-radius:100%;margin-right:5px}.status-dot.ok{background:var(--green)}.status-dot.err{background:var(--red)}
+    .chart{width:100%;height:330px;border:0;border-radius:9px;background:#090d16}.toast{position:fixed;right:18px;bottom:18px;background:#172033;border:1px solid var(--line);padding:12px 16px;border-radius:9px;display:none;max-width:90vw}
+    .checks{display:flex;gap:12px;flex-wrap:wrap}.checks label{display:flex;gap:6px;align-items:center}.checks input{width:auto}
+    .code-wrap{position:relative;height:390px;background:#080b12;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}.code-wrap pre,.code-wrap textarea{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:12px;border:0;border-radius:0;white-space:pre;overflow:auto;tab-size:4;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}.code-wrap pre{pointer-events:none;color:#d1d5db}.code-wrap textarea{resize:none;background:transparent;color:transparent;caret-color:white;-webkit-text-fill-color:transparent;outline:none}.code-wrap textarea::selection{background:#374151;color:transparent}.tok-key{color:#c4b5fd}.tok-str{color:#86efac}.tok-comment{color:#6b7280}.tok-num{color:#fca5a5}
+    @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:560px){.shell{padding:10px}.grid,.grid.two,.grid.three,.market-grid,.form-grid{grid-template-columns:1fr}header{align-items:flex-start}.head-actions{justify-content:flex-end}.chart{height:250px}.metric{font-size:20px}}
+  </style>
 </head>
 <body>
-  <div class="hdr">
-    <div>
-      <h1>VSM21 • Autonomous Demo Engine</h1>
-      <div class="pill" id="verBadge">DEMO ONLY • 100x SIM • v1.0</div>
-    </div>
-    <button class="btn" onclick="refreshAll()">↻ Sync</button>
-  </div>
+  <main id="loginView" class="card login">
+    <h1>VSM21 Admin</h1>
+    <p class="muted">Sign in to the private paper-trading console.</p>
+    <div class="notice">Paper trading only. This application cannot place real-money orders.</div>
+    <form id="loginForm"><div class="field"><label for="password">Admin password</label><input id="password" type="password" autocomplete="current-password" required></div><button class="button primary" type="submit">Sign in</button></form>
+    <p id="loginError" class="red"></p>
+  </main>
 
-  <div class="grid3">
-    <div class="card" style="margin:0">
-      <div class="lbl">Total Virtual Equity</div>
-      <div class="val up" id="totEq">₹2,000.00</div>
-      <div class="sub" id="dayGuard">Daily Loss Cap: 2% (₹40)</div>
-    </div>
-    <div class="card" style="margin:0">
-      <div class="lbl">BTCUSD Sub-Account</div>
-      <div class="val" id="btcBal">₹1,000.00</div>
-      <div class="sub" id="btcMeta">Live: $-- | P&amp;L: ₹0</div>
-    </div>
-    <div class="card" style="margin:0">
-      <div class="lbl">XAUTUSD (Gold) Account</div>
-      <div class="val" id="goldBal">₹1,000.00</div>
-      <div class="sub" id="goldMeta">Live: $-- | P&amp;L: ₹0</div>
-    </div>
-  </div>
+  <div id="appView" class="shell" hidden>
+    <header>
+      <div><h1>VSM21 <span class="muted">/ Autonomous Paper Terminal</span></h1><span class="badge">REAL ORDERS DISABLED • DELTA INDIA</span></div>
+      <div class="head-actions"><span id="engineState" class="muted">Checking service…</span><button class="button" onclick="refreshAll()">↻ Sync</button><button class="button" onclick="logout()">Sign out</button></div>
+    </header>
+    <nav id="nav"></nav>
 
-  <div class="card">
-    <h2>
-      <span>📈 Live Chart &amp; Market Bias</span>
-      <div class="tabs" style="margin:0">
-        <button class="tab act" id="tBTC" onclick="setChart('BTCUSD')">BTCUSD</button>
-        <button class="tab" id="tXAUT" onclick="setChart('XAUTUSD')">XAUTUSD</button>
+    <section class="page active" id="dashboard">
+      <div class="grid">
+        <article class="card"><div class="muted">Virtual Equity</div><div class="metric" id="equity">—</div><div class="muted">₹ starting balance plus realized P&amp;L</div></article>
+        <article class="card"><div class="muted">Net Paper P&amp;L</div><div class="metric" id="pnl">—</div><div class="muted">Closed trades</div></article>
+        <article class="card"><div class="muted">Win Rate / Profit Factor</div><div class="metric" id="winRate">—</div><div class="muted" id="tradeCount">—</div></article>
+        <article class="card"><div class="muted">Maximum Drawdown</div><div class="metric" id="drawdown">—</div><div class="muted">Configured daily limit applies</div></article>
       </div>
-    </h2>
-    <div id="tvBox" style="height:260px;border-radius:10px;overflow:hidden;border:1px solid var(--border)"></div>
+      <div class="market-grid" id="marketCards"></div>
+      <article class="card"><div class="row"><h2>Open paper positions</h2><span class="badge">SIMULATION ONLY</span></div><div id="openPositions" class="muted">No open positions.</div></article>
+      <article class="card"><h2>Service health</h2><div id="healthSummary" class="muted">Loading…</div></article>
+    </section>
+
+    <section class="page" id="markets">
+      <article class="card"><h2>Live market analysis · Delta Exchange India only</h2><div class="notice">Only verified active Delta contracts are shown. Missing values mean the provider has not returned data; no market values are fabricated. Sentiment here is a technical trend proxy, not a news feed.</div><div id="marketDetails" class="market-grid"></div></article>
+      <article class="card"><div class="row"><h2>Delta OHLC chart</h2><div class="actions"><select id="chartSymbol" aria-label="Chart market" onchange="loadChart()"><option>BTCUSD</option><option>XAUTUSD</option></select><select id="chartTimeframe" aria-label="Chart timeframe" onchange="loadChart()"><option>1m</option><option selected>5m</option><option>15m</option><option>1h</option><option>4h</option></select></div></div><canvas id="priceChart" class="chart" role="img" aria-label="Candlestick chart from Delta Exchange India"></canvas><div id="chartState" class="muted">Loading verified Delta candles…</div></article>
+    </section>
+
+    <section class="page" id="signals"><article class="card"><h2>Trading signals</h2><div class="table-wrap"><table><thead><tr><th>Time</th><th>Market</th><th>Decision</th><th>Confidence</th><th>Strategy</th><th>Reason</th></tr></thead><tbody id="signalRows"></tbody></table></div></article></section>
+    <section class="page" id="trades"><article class="card"><h2>Paper trading ledger</h2><div class="muted">Virtual capital ₹2,000 by default · leverage simulation capped at 100x · never routes orders to an exchange.</div><div class="table-wrap"><table><thead><tr><th>Opened</th><th>Market</th><th>Side</th><th>Entry / Mark</th><th>Stop / Target</th><th>Margin</th><th>uPnL / Net</th><th>Status</th></tr></thead><tbody id="tradeRows"></tbody></table></div></article></section>
+    <section class="page" id="performance"><div class="grid" id="performanceCards"></div><article class="card"><h2>Strategy performance</h2><div id="strategyStats" class="muted">Trade outcomes are grouped by strategy after paper trades close.</div></article></section>
+    <section class="page" id="learning"><article class="card"><h2>AI learning &amp; review</h2><p class="muted">Every ten completed paper trades, this service summarizes win rate, profit factor and strategy results. Risk is never auto-increased. Out-of-sample market testing is not yet enabled.</p><div id="learningStats"></div><pre id="learningReviews"></pre></article><article class="card"><h2>Reviewed strategy versions</h2><pre id="versions"></pre></article></section>
+    <section class="page" id="telegram"><article class="card"><h2>Telegram alerts</h2><p class="muted">Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID as private service environment variables. Secrets are not stored in the browser or dashboard.</p><div id="telegramStatus"></div><pre>/start /status /signals /balance /performance /settings /pause /resume /report</pre></article></section>
+    <section class="page" id="settings"><article class="card"><h2>Advanced settings</h2><p class="muted">Changes are validated and saved to the persistent database; previous settings can be restored.</p><form id="settingsForm"><div class="form-grid">
+      <div class="field"><label>Virtual capital (₹)</label><input name="virtual_capital_inr" type="number" min="100" max="1000000" step="100"></div>
+      <div class="field"><label>Simulated leverage (1–100x)</label><input name="leverage" type="number" min="1" max="100"></div>
+      <div class="field"><label>Risk / trade (%)</label><input name="risk_pct" type="number" min="0.5" max="1" step="0.05"></div>
+      <div class="field"><label>Daily loss limit (%)</label><input name="daily_loss_limit_pct" type="number" min="0.5" max="2" step="0.1"></div>
+      <div class="field"><label>Entry timeframe</label><select name="entry_timeframe"><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option></select></div>
+      <div class="field"><label>Monitor interval (seconds)</label><input name="monitor_interval_seconds" type="number" min="15" max="3600"></div>
+      <div class="field"><label>AI confidence threshold</label><input name="min_confidence" type="number" min="50" max="100"></div>
+      <div class="field"><label>Minimum risk/reward</label><input name="min_risk_reward" type="number" min="1" max="10" step="0.1"></div>
+      <div class="field"><label>Maximum open positions</label><input name="max_open_positions" type="number" min="1" max="2"></div>
+    </div><div class="field"><label>Indicators (comma separated)</label><input name="enabled_indicators"></div><div class="field"><label>Strategies (comma separated)</label><input name="strategies"></div><div class="checks"><label><input name="telegram_alerts" type="checkbox"> Telegram alerts enabled</label><label title="No news provider is configured"><input name="news_analysis" type="checkbox" disabled> News analysis unavailable (no feed configured)</label></div><div class="actions"><button class="button primary">Validate &amp; save</button><button class="button" type="button" onclick="rollbackSettings()">Rollback previous settings</button></div></form></article></section>
+    <section class="page" id="terminal"><article class="card"><h2>AI terminal · restricted controls</h2><p class="muted">No shell access is exposed. These buttons control only this app's paper-trading workers.</p><div class="actions"><button class="button primary" onclick="engineAction('start')">Start</button><button class="button danger" onclick="engineAction('stop')">Stop</button><button class="button" onclick="engineAction('restart')">Restart</button><button class="button" onclick="engineAction('pause')">Pause signals</button><button class="button" onclick="engineAction('resume')">Resume signals</button><button class="button" onclick="healthCheck()">Run health check</button><button class="button" onclick="clearLogs()">Clear displayed logs</button></div><pre id="terminalStatus" class="terminal">Loading worker health…</pre></article></section>
+    <section class="page" id="editor"><article class="card"><h2>Strategy code editor</h2><p class="muted">Python token highlighting, syntax checks, immutable version history and restore are available. Code is never executed by the web service. Activation and dynamic code execution are intentionally disabled.</p><div class="field"><label>Restore a saved version</label><select id="versionSelect"></select><button class="button" type="button" onclick="rollbackStrategy()">Restore selected version as a new version</button></div><div class="code-wrap"><pre id="highlightedCode" aria-hidden="true"></pre><textarea id="strategySource" spellcheck="false" aria-label="Python strategy source"></textarea></div><div class="actions"><button class="button primary" onclick="saveStrategy()">Validate &amp; save version</button><button class="button" onclick="previewBacktest()">Preview paper ledger metrics</button><button class="button danger" onclick="activateStrategy()">Activate (disabled)</button></div><pre id="editorResult"></pre></article></section>
+    <section class="page" id="logs"><article class="card"><div class="row"><h2>Logs &amp; history</h2><button class="button" onclick="loadLogs()">Refresh</button></div><pre id="logsView" class="terminal"></pre></article><article class="card"><h2>Admin audit log</h2><pre id="auditView" class="terminal"></pre></article></section>
+    <div id="toast" class="toast" role="status"></div>
   </div>
 
-  <div class="card">
-    <h2>🧮 Risk-Based 100x Position Size Calculator</h2>
-    <div class="grid2">
-      <div><label>Market</label><select id="cCoin" onchange="syncPrice();calc()"><option value="BTCUSD">BTCUSD (Fee+GST: 0.118%)</option><option value="XAUTUSD">XAUTUSD (Fee+GST: 0.0236%)</option></select></div>
-      <div><label>Signal Direction</label><select id="cSide" onchange="calc()"><option value="LONG">LONG</option><option value="SHORT">SHORT</option></select></div>
-    </div>
-    <div class="grid3">
-      <div><label>Virtual Equity (₹)</label><input type="number" id="cEq" value="2000" oninput="calc()" /></div>
-      <div><label>Risk / Trade % (0.5–1%)</label><input type="number" id="cRiskPct" value="0.75" step="0.05" min="0.1" max="2" oninput="calc()" /></div>
-      <div><label>Sim. Leverage</label><input type="number" id="cLev" value="100" oninput="calc()" /></div>
-    </div>
-    <div class="grid3">
-      <div><label>Entry Price ($)</label><input type="number" id="cEnt" value="95000" step="0.1" oninput="calc()" /></div>
-      <div><label>Stop-Loss % (0.3–0.8%)</label><input type="number" id="cSlPct" value="0.50" step="0.05" oninput="calc()" /></div>
-      <div><label>Target 2 R:R</label><input type="number" id="cRr" value="2.8" step="0.2" oninput="calc()" /></div>
-    </div>
-    <div class="box" id="calcRes">Calculating risk-adjusted position...</div>
-  </div>
+  <script>
+    const pages = [["dashboard","Dashboard"],["markets","Live Markets"],["signals","Signals"],["trades","Paper Trading"],["performance","Performance"],["learning","AI Learning"],["telegram","Telegram"],["settings","Settings"],["terminal","AI Terminal"],["editor","Code Editor"],["logs","Logs & History"]];
+    const $ = id => document.getElementById(id);
+    const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    const inr = value => "₹" + Number(value || 0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+    let settings = {};
 
-  <div class="card">
-    <h2>🧠 Self-Improvement &amp; Strategy Performance</h2>
-    <div class="box" id="auditBox" style="margin-top:0">Loading 10-trade audit &amp; daily metrics...</div>
-  </div>
-
-  <div class="card">
-    <h2>📜 Autonomous Paper Trade Log</h2>
-    <div id="logBox" class="sub">Syncing demo_trades.json...</div>
-  </div>
-
-<script>
-const livePx = { BTCUSD: 0, XAUTUSD: 0 };
-
-function setChart(sym) {
-  document.getElementById("tBTC").className = "tab" + (sym === "BTCUSD" ? " act" : "");
-  document.getElementById("tXAUT").className = "tab" + (sym === "XAUTUSD" ? " act" : "");
-  const tvSym = sym === "BTCUSD" ? "BINANCE:BTCUSDT" : "OANDA:XAUUSD";
-  document.getElementById("tvBox").innerHTML = `<iframe src="https://s.tradingview.com/widgetembed/?symbol=${tvSym}&interval=5&theme=dark&style=1&timezone=Asia%2FKolkata&studies=MASimple%40tv-basicstudies%1FRSI%40tv-basicstudies" style="width:100%;height:100%;border:0"></iframe>`;
-}
-
-async function getTicker(sym) {
-  for (const base of ["https://api.india.delta.exchange/v2/tickers/", "https://api.delta.exchange/v2/tickers/"]) {
-    try {
-      const r = await fetch(base + sym);
-      const j = await r.json();
-      if (j && j.result) return parseFloat(j.result.mark_price || j.result.close || j.result.spot_price);
-    } catch (e) {}
-  }
-  return 0;
-}
-
-async function loadPrices() {
-  const b = await getTicker("BTCUSD");
-  const g = await getTicker("XAUTUSD");
-  if (b > 0) livePx.BTCUSD = b;
-  if (g > 0) livePx.XAUTUSD = g;
-  syncPrice();
-  calc();
-}
-
-function syncPrice() {
-  const c = document.getElementById("cCoin").value;
-  if (livePx[c] > 0) document.getElementById("cEnt").value = livePx[c];
-}
-
-function calc() {
-  const coin = document.getElementById("cCoin").value;
-  const side = document.getElementById("cSide").value;
-  const eq = parseFloat(document.getElementById("cEq").value) || 2000;
-  const rPct = parseFloat(document.getElementById("cRiskPct").value) || 0.75;
-  const lev = parseFloat(document.getElementById("cLev").value) || 100;
-  const ent = parseFloat(document.getElementById("cEnt").value) || 1;
-  const slPct = parseFloat(document.getElementById("cSlPct").value) || 0.50;
-  const rr = parseFloat(document.getElementById("cRr").value) || 2.8;
-
-  const feeRate = coin === "BTCUSD" ? 0.00118 : 0.000236;
-  const slipRate = 0.0003;
-  const riskInr = eq * (rPct / 100);
-  const notionalInr = riskInr / ((slPct / 100) + feeRate + slipRate);
-  const notionalUsd = notionalInr / 86;
-  const marginInr = notionalInr / lev;
-  const totalFees = notionalInr * (feeRate + slipRate);
-
-  const slPrice = side === "LONG" ? ent * (1 - slPct / 100) : ent * (1 + slPct / 100);
-  const tp1Price = side === "LONG" ? ent * (1 + (slPct * 1.8) / 100) : ent * (1 - (slPct * 1.8) / 100);
-  const tp2Price = side === "LONG" ? ent * (1 + (slPct * rr) / 100) : ent * (1 - (slPct * rr) / 100);
-  const tp2Net = (notionalInr * ((slPct * rr) / 100)) - totalFees;
-
-  document.getElementById("calcRes").innerHTML =
-    `<b>Position Size:</b> ₹${notionalInr.toFixed(2)} ($${notionalUsd.toFixed(2)})  |  <b>Margin (${lev}x):</b> <span class="up">₹${marginInr.toFixed(2)}</span><br>` +
-    `<b>Max Risk (${rPct}%):</b> <span class="dn">₹${riskInr.toFixed(2)}</span>  |  <b>Est. Fees+GST+Slip:</b> ₹${totalFees.toFixed(2)}<br>` +
-    `<b>SL:</b> $${slPrice.toFixed(2)}  |  <b>TP1 (1.8R):</b> $${tp1Price.toFixed(2)}  |  <b>TP2 (${rr}R):</b> $${tp2Price.toFixed(2)} (<span class="up">+₹${tp2Net.toFixed(2)}</span>)`;
-}
-
-async function loadState() {
-  try {
-    const r = await fetch(`https://raw.githubusercontent.com/vaibhavmeghawat08-lab/crypto-gemini-bot/main/demo_trades.json?t=${Date.now()}`);
-    if (!r.ok) return;
-    const db = await r.json();
-    const acc = db.accounts || { BTCUSD: { bal: 1000, pnl: 0, max_dd_pct: 0 }, XAUTUSD: { bal: 1000, pnl: 0, max_dd_pct: 0 } };
-    const tot = (acc.BTCUSD.bal + acc.XAUTUSD.bal);
-    document.getElementById("totEq").textContent = "₹" + tot.toFixed(2);
-    document.getElementById("cEq").value = tot.toFixed(2);
-    document.getElementById("verBadge").textContent = `DEMO ONLY • 100x SIM • ${db.active_version || "v1.0"}`;
-
-    const d = db.daily || {};
-    document.getElementById("dayGuard").textContent = `Consec Losses: ${d.consec_losses || 0}/2 | Max Loss: 2%`;
-    document.getElementById("btcBal").textContent = "₹" + acc.BTCUSD.bal.toFixed(2);
-    document.getElementById("btcMeta").textContent = `Live: $${livePx.BTCUSD || "--"} | Net: ₹${acc.BTCUSD.pnl}`;
-    document.getElementById("goldBal").textContent = "₹" + acc.XAUTUSD.bal.toFixed(2);
-    document.getElementById("goldMeta").textContent = `Live: $${livePx.XAUTUSD || "--"} | Net: ₹${acc.XAUTUSD.pnl}`;
-
-    const trades = db.trades || [];
-    const closed = trades.filter(t => t.status !== "OPEN");
-    const wins = closed.filter(t => (t.net_pnl || 0) > 0);
-    const gp = wins.reduce((a, b) => a + (b.net_pnl || 0), 0);
-    const gl = Math.abs(closed.filter(t => (t.net_pnl || 0) <= 0).reduce((a, b) => a + (b.net_pnl || 0), 0));
-    const pf = (gp / Math.max(gl, 1)).toFixed(2);
-    const wr = closed.length ? ((wins.length / closed.length) * 100).toFixed(1) : "0.0";
-    const maxDd = Math.max(acc.BTCUSD.max_dd_pct || 0, acc.XAUTUSD.max_dd_pct || 0);
-
-    document.getElementById("auditBox").innerHTML =
-      `<b>Closed Trades:</b> ${closed.length} (Next Self-Audit at ${Math.ceil((closed.length + 1) / 10) * 10} trades)<br>` +
-      `<b>Win Rate:</b> ${wr}%  |  <b>Profit Factor:</b> ${pf}  |  <b>Max Drawdown:</b> ${maxDd}%<br>` +
-      `<b>Active Rules:</b> Min Conf ${db.params?.min_conf || 80}% | Min Vol ${db.params?.min_vol || 1.2}x | Risk ${(db.params?.risk_pct || 0.0075)*100}%`;
-
-    const logBox = document.getElementById("logBox");
-    if (!trades.length) {
-      logBox.innerHTML = "Abhi koi paper trade open nahi hai (AI har 5 min BTCUSD aur XAUTUSD scan kar raha hai).";
-    } else {
-      logBox.innerHTML = trades.slice(-8).reverse().map(t => `
-        <div class="trade">
-          <div><b>${t.market} ${t.signal}</b> <span style="color:var(--muted)">[${t.strategy || "AI"}] (${t.status})</span><br>Entry: ${t.entry} | SL: ${t.stop_loss} | TP2: ${t.target_2} | Risk: ₹${t.max_risk_inr}</div>
-          <div style="text-align:right"><b>Margin: ₹${t.margin_inr}</b><br><span class="${(t.net_pnl||0)>=0?'up':'dn'}">${t.net_pnl!=null ? '₹'+t.net_pnl : 'OPEN'}</span></div>
-        </div>
-      `).join("");
+    function toast(message){$("toast").textContent=message;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3200)}
+    function highlightCode(){const source=$("strategySource").value;const safe=esc(source);const token=/(#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:def|return|if|else|elif|for|while|in|and|or|not|True|False|None|import|from|as|class|pass|raise|try|except|with|lambda)\b|\b\d+(?:\.\d+)?\b)/g;$("highlightedCode").innerHTML=safe.replace(token,match=>{const cls=match.startsWith("#")?"comment":match.startsWith("'")||match.startsWith('"')?"str":/^\d/.test(match)?"num":"key";return `<span class="tok-${cls}">${match}</span>`})+"\n"}
+    $("strategySource").addEventListener("input",highlightCode);$("strategySource").addEventListener("scroll",()=>{$("highlightedCode").scrollTop=$("strategySource").scrollTop;$("highlightedCode").scrollLeft=$("strategySource").scrollLeft});
+    async function api(path, options={}) {
+      const response=await fetch(path,{credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})},...options});
+      const data=await response.json().catch(()=>({error:"Invalid server response"}));
+      if(response.status===401){showLogin();throw new Error(data.error||"Please sign in")}
+      if(!response.ok)throw new Error(data.error||`Request failed (${response.status})`);
+      return data;
     }
-    calc();
-  } catch (e) {}
-}
-
-function refreshAll() { loadPrices(); loadState(); }
-setChart("BTCUSD");
-refreshAll();
-setInterval(refreshAll, 30000);
-</script>
+    function showLogin(){ $("appView").hidden=true;$("loginView").hidden=false }
+    function showApp(){ $("loginView").hidden=true;$("appView").hidden=false }
+    $("loginForm").addEventListener("submit",async event=>{event.preventDefault();$("loginError").textContent="";try{await api("/api/auth/login",{method:"POST",body:JSON.stringify({password:$("password").value})});$("password").value="";showApp();await refreshAll()}catch(error){$("loginError").textContent=error.message}});
+    async function logout(){try{await api("/api/auth/logout")}finally{showLogin()}}
+    function initNav(){ $("nav").innerHTML=pages.map(([id,label],i)=>`<button class="nav ${i===0?"active":""}" data-page="${id}">${label}</button>`).join("");$("nav").addEventListener("click",event=>{const btn=event.target.closest("[data-page]");if(!btn)return;document.querySelectorAll(".page").forEach(el=>el.classList.toggle("active",el.id===btn.dataset.page));document.querySelectorAll(".nav").forEach(el=>el.classList.toggle("active",el===btn));loadPage(btn.dataset.page).catch(err=>toast(err.message))})}
+    async function authCheck(){try{const result=await api("/api/auth/status");if(result.authenticated){showApp();await refreshAll()}else showLogin()}catch{showLogin()}}
+    async function refreshAll(){const [dash,signals,trades,status]=await Promise.all([api("/api/dashboard"),api("/api/signals"),api("/api/trades"),api("/api/status")]);renderDashboard(dash);renderSignals(signals);renderTrades(trades);renderHealth(status)}
+    function renderDashboard(data){$("equity").textContent=inr(data.equity_inr);$("pnl").textContent=inr(data.net_pnl_inr);$("pnl").className="metric "+(data.net_pnl_inr>=0?"green":"red");$("winRate").textContent=`${Number(data.win_rate_pct).toFixed(1)}% / ${data.profit_factor??"—"}`;$("tradeCount").textContent=`${data.closed_trades} closed paper trades`;$("drawdown").textContent=`${Number(data.max_drawdown_pct).toFixed(2)}%`;
+      $("marketCards").innerHTML=["BTCUSD","XAUTUSD"].map(symbol=>{const m=data.markets[symbol];if(!m)return `<article class="card"><div class="muted">${symbol}</div><div class="metric">—</div><div class="muted">Waiting for verified live Delta data</div></article>`;const i=m.indicators||{};return `<article class="card"><div class="row"><h2>${symbol}</h2><span class="badge">DELTA VERIFIED</span></div><div class="market-price">$${esc(m.mark_price)}</div><div class="muted">Mark price · ${esc(m.ticker_at)}</div><p>Trend <b>${esc(i.trend)}</b> · EMA20 ${esc(i.ema20)} · EMA50 ${esc(i.ema50)} · RSI ${esc(i.rsi14)}</p><p>VWAP ${esc(i.vwap)} · Vol ratio ${esc(i.volume_ratio)} · OI ${esc(m.open_interest??"unavailable")} · Funding ${esc(m.funding_rate??"unavailable")}</p></article>`}).join("");
+      const open=data.open_positions||[];$("openPositions").innerHTML=open.length?open.map(t=>`<div class="row"><span><b>${esc(t.symbol)} ${esc(t.side)}</b> · Entry ${esc(t.entry)} · SL ${esc(t.stop)} · TP ${esc(t.target)}</span><b>${inr(t.unrealized_pnl_inr)}</b></div>`).join(""):"No open positions.";
+    }
+    function renderSignals(rows){$("signalRows").innerHTML=rows.length?rows.map(row=>{const x=row.value||{};return `<tr><td>${esc(row.created_at)}</td><td>${esc(row.symbol)}</td><td>${esc(row.decision)}</td><td>${esc(x.confidence??"—")}</td><td>${esc(x.strategy??"—")}</td><td>${esc(x.reason??"—")}</td></tr>`}).join(""):`<tr><td colspan="6">No signals recorded. Missing live data never produces a signal.</td></tr>`}
+    function renderTrades(rows){$("tradeRows").innerHTML=rows.length?rows.map(t=>`<tr><td>${esc(t.opened_at)}</td><td>${esc(t.symbol)}</td><td>${esc(t.side)}</td><td>${esc(t.entry)} / ${esc(t.status==="OPEN"?t.value?.mark:t.exit??"—")}</td><td>${esc(t.stop)} / ${esc(t.target)}</td><td>${inr(t.margin_inr)}</td><td>${inr(t.status==="OPEN"?t.unrealized_pnl_inr:t.pnl_inr)}</td><td>${esc(t.status)}</td></tr>`).join(""):`<tr><td colspan="8">No paper trades yet.</td></tr>`}
+    function renderHealth(s){const workers=Object.entries(s.workers||{}).map(([name,w])=>`${name}: ${w.state} (${w.heartbeat})`).join("\n")||"Workers waiting for first heartbeat";$("engineState").innerHTML=`<span class="status-dot ${s.desired_running&&!s.last_error?"ok":"err"}"></span>${s.paused?"Paused":s.desired_running?"Running":"Stopped"} · paper only`;$("healthSummary").textContent=`Database: ${s.database} · AI: ${s.ai_configured?"configured":"not configured"} · Telegram: ${s.telegram_configured?"configured":"not configured"} · Delta active contracts verified: ${(s.delta_verified_symbols||[]).join(", ")||"none yet"}`;$("terminalStatus").textContent=JSON.stringify({...s,worker_details:workers},null,2);$("telegramStatus").textContent=s.telegram_configured?"Telegram credentials configured (secret values hidden).":"Telegram not configured. Add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID to private environment variables."}
+    async function loadPage(page){if(page==="settings")loadSettings();if(page==="markets")loadMarkets();if(page==="performance")loadPerformance();if(page==="learning")loadLearning();if(page==="editor")loadEditor();if(page==="logs")loadLogs();if(page==="terminal"){const h=await api("/api/health-check");renderHealth(h)}}
+    async function loadSettings(){settings=await api("/api/settings");const form=$("settingsForm");for(const [key,value]of Object.entries(settings)){const field=form.elements.namedItem(key);if(!field)continue;if(field.type==="checkbox")field.checked=value;else if(Array.isArray(value))field.value=value.join(", ");else field.value=value}}
+    $("settingsForm").addEventListener("submit",async event=>{event.preventDefault();const f=new FormData(event.currentTarget);const body={virtual_capital_inr:Number(f.get("virtual_capital_inr")),leverage:Number(f.get("leverage")),risk_pct:Number(f.get("risk_pct")),daily_loss_limit_pct:Number(f.get("daily_loss_limit_pct")),entry_timeframe:f.get("entry_timeframe"),monitor_interval_seconds:Number(f.get("monitor_interval_seconds")),min_confidence:Number(f.get("min_confidence")),min_risk_reward:Number(f.get("min_risk_reward")),max_open_positions:Number(f.get("max_open_positions")),enabled_indicators:String(f.get("enabled_indicators")).split(",").map(x=>x.trim()).filter(Boolean),strategies:String(f.get("strategies")).split(",").map(x=>x.trim()).filter(Boolean),telegram_alerts:f.has("telegram_alerts"),news_analysis:f.has("news_analysis")};try{await api("/api/settings",{method:"POST",body:JSON.stringify(body)});toast("Validated settings saved");await refreshAll()}catch(e){toast(e.message)}});
+    async function rollbackSettings(){try{await api("/api/settings/rollback",{method:"POST",body:"{}"});await loadSettings();toast("Previous settings restored")}catch(e){toast(e.message)}}
+    async function loadMarkets(){const data=await api("/api/markets");$("marketDetails").innerHTML=["BTCUSD","XAUTUSD"].map(symbol=>{const m=data[symbol];if(!m)return `<article class="card"><h2>${symbol}</h2><p class="muted">No verified live market snapshot available.</p></article>`;return `<article class="card"><h2>${symbol} · $${esc(m.mark_price)}</h2><p>Volume ${esc(m.volume??"unavailable")} · OI ${esc(m.open_interest??"unavailable")} · Funding ${esc(m.funding_rate??"unavailable")}</p><p>Sentiment proxy: ${esc(m.sentiment?.value)} (${esc(m.sentiment?.basis)})</p><pre>${esc(JSON.stringify(m.indicators,null,2))}</pre>${Object.entries(m.timeframes||{}).map(([tf,x])=>`<div>${esc(tf)} · ${esc(x.count)} candles · last close ${esc(x.latest?.close)}</div>`).join("")}</article>`}).join("");await loadChart()}
+    async function loadChart(){const symbol=$("chartSymbol").value,timeframe=$("chartTimeframe").value;try{const candles=await api(`/api/candles?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}`);drawCandles(candles);$("chartState").textContent=candles.length?`${candles.length} candles · ${symbol} · ${timeframe} · source: Delta Exchange India`:`No verified ${timeframe} candles available for ${symbol}.`}catch(e){$("chartState").textContent=e.message}}
+    function drawCandles(candles){const canvas=$("priceChart"),rect=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1;canvas.width=Math.max(1,rect.width*ratio);canvas.height=Math.max(1,rect.height*ratio);const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);const w=rect.width,h=rect.height;ctx.fillStyle="#090d16";ctx.fillRect(0,0,w,h);if(!candles.length){ctx.fillStyle="#9ca3af";ctx.fillText("Waiting for verified market data",16,28);return}const top=Math.max(...candles.map(c=>c.high)),bottom=Math.min(...candles.map(c=>c.low)),span=top-bottom||1,pad=20,chartH=h-2*pad,step=(w-2*pad)/candles.length;ctx.strokeStyle="#263244";ctx.lineWidth=1;for(let i=0;i<4;i++){const y=pad+i*chartH/3;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-pad,y);ctx.stroke()}candles.forEach((c,i)=>{const x=pad+i*step+step/2,y=v=>pad+(top-v)/span*chartH,color=c.close>=c.open?"#10b981":"#ef4444";ctx.strokeStyle=color;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const bodyTop=y(Math.max(c.open,c.close)),bodyBottom=y(Math.min(c.open,c.close));ctx.fillRect(x-Math.max(1,step*.3),bodyTop,Math.max(2,step*.6),Math.max(1,bodyBottom-bodyTop))});ctx.fillStyle="#9ca3af";ctx.font="11px system-ui";ctx.fillText(top.toFixed(2),pad+3,14);ctx.fillText(bottom.toFixed(2),pad+3,h-5)}
+    async function loadPerformance(){const d=await api("/api/dashboard");$("performanceCards").innerHTML=[["Virtual equity",inr(d.equity_inr)],["Net P&L",inr(d.net_pnl_inr)],["Win rate",`${d.win_rate_pct}%`],["Profit factor",d.profit_factor??"—"],["Max drawdown",`${d.max_drawdown_pct}%`],["Closed trades",d.closed_trades]].map(([k,v])=>`<article class="card"><div class="muted">${esc(k)}</div><div class="metric">${esc(v)}</div></article>`).join("");const trades=await api("/api/trades");const groups={};trades.filter(t=>t.status!=="OPEN").forEach(t=>{const strategy=t.value?.analysis?.strategy||"Unspecified";groups[strategy]??={count:0,pnl:0};groups[strategy].count++;groups[strategy].pnl+=Number(t.pnl_inr||0)});$("strategyStats").textContent=JSON.stringify(groups,null,2)}
+    async function loadLearning(){const [d,s,a]=await Promise.all([api("/api/dashboard"),api("/api/strategy"),api("/api/audit")]);$("learningStats").textContent=`Closed trades ${d.closed_trades}; win rate ${d.win_rate_pct}%; profit factor ${d.profit_factor??"—"}; max drawdown ${d.max_drawdown_pct}%. Strategy code execution disabled.`;$("learningReviews").textContent=JSON.stringify(a.filter(x=>x.action==="ten_trade_review").map(x=>({created_at:x.created_at,...JSON.parse(x.details)})),null,2)||"No ten-trade reviews yet.";$("versions").textContent=JSON.stringify(s.versions,null,2)}
+    async function loadEditor(){const s=await api("/api/strategy");$("strategySource").value=s.source;highlightCode();$("versionSelect").innerHTML=s.versions.map(v=>`<option value="${esc(v.id)}">v${esc(v.id)} · ${esc(v.status)} · ${esc(v.created_at)}</option>`).join("");$("editorResult").textContent="Execution is disabled. Save creates an immutable version for review."}
+    async function saveStrategy(){try{const result=await api("/api/strategy",{method:"POST",body:JSON.stringify({source:$("strategySource").value})});$("editorResult").textContent=JSON.stringify(result,null,2);toast("Strategy validated and versioned")}catch(e){$("editorResult").textContent=e.message}}
+    async function rollbackStrategy(){try{const result=await api("/api/strategy/rollback",{method:"POST",body:JSON.stringify({version_id:Number($("versionSelect").value)})});$("editorResult").textContent=JSON.stringify(result,null,2);await loadEditor();toast("Saved version restored as a new version")}catch(e){toast(e.message)}}
+    async function previewBacktest(){try{$("editorResult").textContent=JSON.stringify(await api("/api/strategy/backtest",{method:"POST",body:"{}"}),null,2)}catch(e){$("editorResult").textContent=e.message}}
+    async function activateStrategy(){try{await api("/api/strategy/activate",{method:"POST",body:"{}"})}catch(e){toast(e.message)}}
+    async function engineAction(action){try{const result=await api("/api/engine",{method:"POST",body:JSON.stringify({action})});renderHealth(result.status);toast(`Engine ${action} requested`)}catch(e){toast(e.message)}}
+    async function healthCheck(){try{renderHealth(await api("/api/health-check"));toast("Health check completed")}catch(e){toast(e.message)}}
+    async function loadLogs(){const [logs,audit]=await Promise.all([api("/api/logs?limit=250"),api("/api/audit")]);$("logsView").textContent=logs.map(x=>`${x.created_at} ${x.level} [${x.component}] ${x.message}`).join("\n")||"No logs";$("auditView").textContent=JSON.stringify(audit,null,2)}
+    async function clearLogs(){try{await api("/api/logs/clear",{method:"POST",body:"{}"});await loadLogs();toast("Displayed logs cleared; audit history retained")}catch(e){toast(e.message)}}
+    initNav();authCheck();window.addEventListener("resize",()=>{if(!$("appView").hidden)loadChart().catch(()=>{})});setInterval(()=>{if(!$("appView").hidden)refreshAll().catch(()=>{})},30000);
+  </script>
 </body>
 </html>
