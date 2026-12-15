@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VSM21 • AI Scalp Terminal</title>
+<style>
+  :root { --bg:#0b0f19; --card:#111827; --border:#1f2937; --text:#f3f4f6; --muted:#9ca3af; --green:#10b981; --red:#ef4444; --gold:#f59e0b; }
+  * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--text); padding:14px; max-width:680px; margin:auto; }
+  .hdr { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:var(--card); border:1px solid var(--border); border-radius:12px; margin-bottom:12px; }
+  .hdr h1 { font-size:17px; margin:0; color:var(--gold); }
+  .badge { font-size:11px; background:#064e3b; color:#6ee7b7; padding:4px 8px; border-radius:99px; font-weight:600; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; }
+  .lbl { font-size:11px; color:var(--muted); text-transform:uppercase; }
+  .val { font-size:19px; font-weight:700; margin-top:4px; }
+  .sub { font-size:12px; margin-top:3px; color:var(--muted); }
+  .up { color:var(--green); } .dn { color:var(--red); }
+  h2 { font-size:14px; margin:0 0 10px; color:#e5e7eb; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  label { font-size:11px; color:var(--muted); display:block; margin-bottom:3px; }
+  input, select { width:100%; padding:8px; border-radius:8px; border:1px solid var(--border); background:#0b0f19; color:var(--text); font-size:14px; }
+  .res { background:#0b0f19; border:1px solid var(--border); border-radius:10px; padding:10px; margin-top:8px; font-size:13px; line-height:1.6; }
+  .trade { border-top:1px solid var(--border); padding:8px 0; font-size:12px; display:flex; justify-content:space-between; }
+  .btn { background:var(--gold); color:#000; border:none; padding:6px 10px; border-radius:8px; font-weight:700; font-size:12px; cursor:pointer; }
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      <h1>VSM21 • AI Scalp Terminal</h1>
+      <div class="sub">Delta India • BTCUSD & XAUTUSD (50x)</div>
+    </div>
+    <button class="btn" onclick="loadAll()">↻ Refresh</button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="lbl">BTCUSD Live</div>
+      <div class="val" id="btcPx">Loading...</div>
+      <div class="sub" id="btcChg">Delta India Perp</div>
+    </div>
+    <div class="card">
+      <div class="lbl">XAUTUSD (Gold)</div>
+      <div class="val" id="xautPx">Loading...</div>
+      <div class="sub" id="xautChg">Tether Gold Perp</div>
+    </div>
+    <div class="card">
+      <div class="lbl">50x Compounding Wallet</div>
+      <div class="val up" id="walBal">₹2,000.00</div>
+      <div class="sub" id="walPnl">Net P&L: ₹0.00</div>
+    </div>
+    <div class="card">
+      <div class="lbl">Cloud Bot Stats</div>
+      <div class="val" id="winRate">0.0% WR</div>
+      <div class="sub" id="tradeCnt">0 Trades Logged</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <h2>⚡ 50x Fee + 18% GST Position Calculator</h2>
+    <div class="row">
+      <div><label>Contract</label><select id="coin" onchange="syncEntry();calc()"><option value="BTCUSD">BTCUSD (0.118% Fee+GST)</option><option value="XAUTUSD">XAUTUSD (0.0236% Fee+GST)</option></select></div>
+      <div><label>Direction</label><select id="side" onchange="calc()"><option value="LONG">LONG</option><option value="SHORT">SHORT</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Wallet Capital (₹)</label><input type="number" id="cap" value="2000" oninput="calc()" /></div>
+      <div><label>Margin Use % (Default 35%)</label><input type="number" id="mpct" value="35" oninput="calc()" /></div>
+    </div>
+    <div class="row">
+      <div><label>Entry Price ($)</label><input type="number" id="ent" value="95000" step="0.1" oninput="calc()" /></div>
+      <div><label>Stop-Loss % (Max 0.75%)</label><input type="number" id="slpct" value="0.50" step="0.05" oninput="calc()" /></div>
+    </div>
+    <div class="res" id="calcOut">Calculating...</div>
+  </div>
+
+  <div class="card">
+    <h2>📜 Recent Cloud Bot Trades (demo_trades.json)</h2>
+    <div id="tradeList" class="sub">Scanning cloud log...</div>
+  </div>
+
+<script>
+const prices = { BTCUSD: 0, XAUTUSD: 0 };
+
+async function fetchTicker(sym) {
+  const urls = [
+    `https://api.india.delta.exchange/v2/tickers/${sym}`,
+    `https://api.delta.exchange/v2/tickers/${sym}`
+  ];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u);
+      const j = await r.json();
+      if (j && j.result) {
+        const px = parseFloat(j.result.mark_price || j.result.close || j.result.spot_price);
+        const op = parseFloat(j.result.open || px);
+        const chg = op ? (((px - op) / op) * 100).toFixed(2) : "0.00";
+        return { px, chg };
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function loadMarket() {
+  const btc = await fetchTicker("BTCUSD");
+  if (btc) {
+    prices.BTCUSD = btc.px;
+    document.getElementById("btcPx").textContent = "$" + btc.px.toLocaleString();
+    const el = document.getElementById("btcChg");
+    el.textContent = (btc.chg >= 0 ? "+" : "") + btc.chg + "% (24h)";
+    el.className = "sub " + (btc.chg >= 0 ? "up" : "dn");
+  }
+  const xaut = await fetchTicker("XAUTUSD");
+  if (xaut) {
+    prices.XAUTUSD = xaut.px;
+    document.getElementById("xautPx").textContent = "$" + xaut.px.toLocaleString();
+    const el = document.getElementById("xautChg");
+    el.textContent = (xaut.chg >= 0 ? "+" : "") + xaut.chg + "% (24h)";
+    el.className = "sub " + (xaut.chg >= 0 ? "up" : "dn");
+  }
+  syncEntry();
+  calc();
+}
+
+function syncEntry() {
+  const c = document.getElementById("coin").value;
+  if (prices[c] > 0) document.getElementById("ent").value = prices[c];
+}
+
+async function loadCloudLog() {
+  try {
+    const r = await fetch(`https://raw.githubusercontent.com/vaibhavmeghawat08-lab/crypto-gemini-bot/main/demo_trades.json?t=${Date.now()}`);
+    if (!r.ok) return;
+    const db = await r.json();
+    const w = db.wallet || {};
+    const trades = db.trades || [];
+    if (w.bal) {
+      document.getElementById("walBal").textContent = "₹" + Number(w.bal).toFixed(2);
+      document.getElementById("cap").value = Number(w.bal).toFixed(2);
+    }
+    const pnl = Number(w.pnl || 0);
+    const pnlEl = document.getElementById("walPnl");
+    pnlEl.textContent = `Net P&L: ${pnl >= 0 ? "+" : ""}₹${pnl.toFixed(2)}`;
+    pnlEl.className = "sub " + (pnl >= 0 ? "up" : "dn");
+
+    const closed = trades.filter(t => t.status !== "OPEN");
+    const wins = closed.filter(t => String(t.status).includes("WIN")).length;
+    const wr = closed.length ? ((wins / closed.length) * 100).toFixed(1) : "0.0";
+    document.getElementById("winRate").textContent = `${wr}% WR`;
+    document.getElementById("tradeCnt").textContent = `${trades.length} Total (${closed.length} Closed)`;
+
+    const box = document.getElementById("tradeList");
+    if (!trades.length) {
+      box.innerHTML = "Abhi tak koi A+ signal trigger nahi hua (Bot har 5 min scan kar raha hai).";
+    } else {
+      box.innerHTML = trades.slice(-6).reverse().map(t => `
+        <div class="trade">
+          <div><b>${t.coin} ${t.direction}</b> <span style="color:var(--muted)">(${t.status})</span><br>Entry: ${t.entry_price} | SL: ${t.stop_loss} | TP2: ${t.target_2}</div>
+          <div style="text-align:right"><b>₹${t.margin_inr}</b><br><span class="${(t.net_pnl||0)>=0?'up':'dn'}">${t.net_pnl!=null ? '₹'+t.net_pnl : 'ACTIVE'}</span></div>
+        </div>
+      `).join("");
+    }
+    calc();
+  } catch (e) {}
+}
+
+function calc() {
+  const coin = document.getElementById("coin").value;
+  const side = document.getElementById("side").value;
+  const cap = parseFloat(document.getElementById("cap").value) || 2000;
+  const mpct = parseFloat(document.getElementById("mpct").value) || 35;
+  const ent = parseFloat(document.getElementById("ent").value) || 1;
+  const slpct = parseFloat(document.getElementById("slpct").value) || 0.5;
+  const feeRate = coin === "BTCUSD" ? 0.00118 : 0.000236;
+
+  const margin = cap * (mpct / 100);
+  const notionalInr = margin * 50;
+  const notionalUsd = notionalInr / 86;
+  const feeInr = notionalInr * feeRate;
+  const slPrice = side === "LONG" ? ent * (1 - slpct / 100) : ent * (1 + slpct / 100);
+  const tp2Price = side === "LONG" ? ent * (1 + (slpct * 2.8) / 100) : ent * (1 - (slpct * 2.8) / 100);
+  const liqPrice = side === "LONG" ? ent * (1 - 0.0176) : ent * (1 + 0.0176);
+  const netLoss = -(notionalInr * (slpct / 100) + feeInr);
+  const netWin = notionalInr * ((slpct * 2.8) / 100) - feeInr;
+
+  document.getElementById("calcOut").innerHTML =
+    `<b>Margin (35%):</b> ₹${margin.toFixed(0)} &nbsp;|&nbsp; <b>50x Size:</b> ₹${notionalInr.toFixed(0)} ($${notionalUsd.toFixed(1)})<br>` +
+    `<b>Est. Liquidation (50x):</b> $${liqPrice.toFixed(2)} &nbsp;|&nbsp; <b>Fee+GST:</b> ₹${feeInr.toFixed(2)}<br>` +
+    `<span class="dn"><b>SL ($${slPrice.toFixed(2)}):</b> ₹${netLoss.toFixed(2)}</span> &nbsp;|&nbsp; ` +
+    `<span class="up"><b>TP2 2.8R ($${tp2Price.toFixed(2)}):</b> +₹${netWin.toFixed(2)}</span>`;
+}
+
+function loadAll() { loadMarket(); loadCloudLog(); }
+loadAll();
+setInterval(loadAll, 30000);
+</script>
+</body>
+</html>
