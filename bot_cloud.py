@@ -499,5 +499,53 @@ def run_once() -> None:
                     float(td.Target_2),
                 )
 
-                state["trades"].append({
+                                state["trades"].append({
+                    "id": len(state["trades"]) + 1,
+                    "opened_at": snap["timestamp_utc"],
+                    "status": "OPEN",
+                    "tp1_hit": False,
+                    "coin": symbol,
+                    "direction": td.Direction,
+                    "leverage": LEVERAGE,
+                    "margin_inr": margin_inr,
+                    "notional_inr": notional_inr,
+                    "entry_price": entry,
+                    "stop_loss": sl,
+                    "target_1": td.Target_1,
+                    "target_2": td.Target_2,
+                    "confidence": td.Confidence_Score,
+                    "entry_context": {
+                        "15m_trend": snap["15m_trend"],
+                        "vol_spike": snap["5m_volume_spike_ratio"],
+                        "range_pct": snap["last_1h_volatility_range_pct"],
+                        "5m_rsi": snap["5m_rsi"],
+                    },
+                })
+                save_state(state)
+
+                tg_bullets = "\n".join([f"• {html.escape(p)}" for p in decision.Market_Analysis])
+                emoji = "🟢" if td.Direction == "LONG" else "🔴"
+                tag = "BTCUSD" if symbol == "BTCUSD" else "GOLD (XAUTUSD)"
+
+                tg_msg = (
+                    f"{emoji} <b>50x COMPOUNDING ALERT: {tag} ({td.Direction})</b>\n"
+                    f"<b>Wallet:</b> ₹{wallet_bal} | <b>Margin (35%):</b> ₹{margin_inr} (50x = ${notional_usd})\n"
+                    f"<b>Confidence:</b> {td.Confidence_Score}% | <b>Win Rate:</b> {analytics['performance_metrics']['win_rate_pct']}%\n\n"
+                    f"<b>Entry:</b> <code>{entry}</code>\n"
+                    f"<b>Stop-Loss:</b> <code>{sl}</code> (Est. Net: ₹{est_sl_pnl})\n"
+                    f"<b>Target 1:</b> <code>{td.Target_1}</code> (Est. Net: +₹{est_tp1_pnl})\n"
+                    f"<b>Target 2:</b> <code>{td.Target_2}</code> (Est. Net: +₹{est_tp2_pnl})\n"
+                    f"<b>Est. Fee + 18% GST:</b> ₹{est_fee}\n\n"
+                    f"<b>Market Analysis:</b>\n{tg_bullets}\n\n"
+                    f"<b>Previous Data Insight:</b> <i>{html.escape(decision.Previous_Data_Insight)}</i>"
+                )
+
+                send_telegram(tg_msg)
+        except Exception as e:
+            print(f"[{symbol}] {e}")
+
+
+if __name__ == "__main__":
+    run_once()
+    
     
